@@ -223,6 +223,26 @@ build_and_run_stream.bat 10
 
 ---
 
+## 关于 AI 参与
+
+本项目的设计、编码、调试与文档**由人类与 AI 协作完成**：
+
+- **AI 开发助手**：GitHub Copilot 中的 AI 编码助手（通过 **Copilot SDK in VS Code** 调用）
+- **使用的模型**：**DeepSeek** 系列 —— `deepseek-v4-pro`（架构设计、C++ / Kotlin / Dart 实现、真机联调排错）与 `deepseek-flash`（文档整理、发布打包、收尾修改）
+
+AI 参与的具体工作：
+
+- 双端架构设计与实现：Android 端 Camera2 + MediaCodec 硬编 + UDP `PHW1` 分片协议、Windows 端 FFmpeg 解码 + 共享内存 + 托盘
+- C++ DirectShow 虚拟摄像头过滤器（`IAMStreamConfig`、NV12 输出、按需启动）
+- 定位并修复一系列真机问题：SPS/PPS 丢失导致无法解码、UDP 分片乱序丢帧、绿屏/花屏、帧方向与镜像、分辨率协商抖动、`swresample` 依赖缺失等
+- 构建脚本可移植化、README / 架构文档撰写、GitHub Release 打包发布
+
+人类负责：需求定义、真机测试与反馈、方向决策（如为何弃用 WebRTC 改 FFmpeg、为何改名为 BlueCam）。
+
+> 代码以 MIT 许可开源，AI 生成部分同样遵循该许可；欢迎 review、提 issue 与 PR。
+
+---
+
 ## License
 
 [MIT](LICENSE) © BlueCam contributors
