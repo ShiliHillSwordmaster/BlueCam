@@ -61,16 +61,22 @@ Write-Host "[=] 目标仓库：$Owner/$Repo ($Visibility)"
 Push-Location $root
 try {
   # ---------- 1) 创建仓库并推送 ----------
+  $ErrorActionPreference = 'Continue'   # gh 探测不存在仓库时会往 stderr 写 GraphQL 错误
   & $gh repo view "$Owner/$Repo" *> $null
-  if ($LASTEXITCODE -eq 0) {
+  $exists = ($LASTEXITCODE -eq 0)
+  $ErrorActionPreference = 'Stop'
+  if ($exists) {
     Write-Host '[=] 仓库已存在，直接推送'
     git remote remove origin 2>$null
     git remote add origin "https://github.com/$Owner/$Repo.git"
     git push -u origin main
   } else {
+    $ErrorActionPreference = 'Continue'
     & $gh repo create "$Owner/$Repo" "--$Visibility" --source . --remote origin --push `
       --description 'Turn an Android phone into a Windows virtual webcam (Camera2 + MediaCodec H.264 over UDP, FFmpeg decode, DirectShow virtual camera)'
-    if ($LASTEXITCODE -ne 0) { throw '创建仓库失败' }
+    $rc = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($rc -ne 0) { throw '创建仓库失败' }
   }
   Write-Host "[=] 已推送：https://github.com/$Owner/$Repo"
 
@@ -95,11 +101,14 @@ try {
 - 仅 DirectShow 系应用可见（微信 / 腾讯会议 / Teams / Zoom / OBS / 浏览器）；Windows「相机」App 不可见
 - Release 内的 FFmpeg DLL 为 GPL v3 构建，来源 gyan.dev
 "@
+  $ErrorActionPreference = 'Continue'   # gh 上传进度会写 stderr
   & $gh release create $Tag `
     (Join-Path $root 'dist\BlueCam-win64.zip') `
     (Join-Path $root 'dist\BlueCam-android.apk') `
     --repo "$Owner/$Repo" --title "BlueCam $Tag" --notes $notes
-  if ($LASTEXITCODE -ne 0) { throw '创建 Release 失败' }
+  $rc = $LASTEXITCODE
+  $ErrorActionPreference = 'Stop'
+  if ($rc -ne 0) { throw '创建 Release 失败' }
   Write-Host "[=] Release 已发布：https://github.com/$Owner/$Repo/releases/tag/$Tag"
 } finally {
   Pop-Location
