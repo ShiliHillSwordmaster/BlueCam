@@ -18,14 +18,28 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
-# ---------- 0) 检查 gh ----------
+# ---------- 0) 检查 / 安装 / 登录 gh ----------
 $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
 if (-not $gh) {
-  throw '未找到 GitHub CLI。请先执行：winget install --id GitHub.cli  然后重新打开终端并 gh auth login'
+  $candidate = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
+  if (Test-Path $candidate) {
+    $gh = $candidate
+  } else {
+    Write-Host '[1/3] 未找到 GitHub CLI，尝试用 winget 安装 ...'
+    winget install --id GitHub.cli --accept-package-agreements --accept-source-agreements
+    if (Test-Path $candidate) { $gh = $candidate }
+  }
 }
+if (-not $gh) {
+  throw '未找到 GitHub CLI。请手动安装：winget install --id GitHub.cli，然后重新运行本脚本。'
+}
+
 & $gh auth status *> $null
 if ($LASTEXITCODE -ne 0) {
-  throw 'GitHub CLI 尚未登录。请先执行：gh auth login'
+  Write-Host '[1/3] 需要登录 GitHub（浏览器会打开，按提示输入一次性码）...'
+  & $gh auth login --hostname github.com --git-protocol https --web
+  & $gh auth status *> $null
+  if ($LASTEXITCODE -ne 0) { throw 'GitHub 登录未完成，请重试。' }
 }
 if (-not $Owner) {
   $Owner = (& $gh api user --jq .login).Trim()
