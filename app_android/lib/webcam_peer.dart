@@ -8,7 +8,7 @@ class WebcamPeer {
 
   int _width = 1920;
   int _height = 1080;
-  int _fps = 30;
+  final int _fps = 30;
   bool _streaming = false;
   String? _host;
   int _port = 5000;
