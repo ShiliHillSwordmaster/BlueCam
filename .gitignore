@@ -1,0 +1,54 @@
+# ---------- Flutter / Dart ----------
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+*.iml
+.idea/
+.vscode/
+
+# ---------- Android ----------
+app_android/android/local.properties
+app_android/android/.gradle/
+app_android/android/.kotlin/
+app_android/android/captures/
+app_android/android/key.properties
+*.jks
+*.keystore
+
+# ---------- Windows Flutter app (legacy WebRTC preview UI, å·²åºŸå¼ƒ) ----------
+app_windows/
+
+# ---------- MSVC / CMake build outputs ----------
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.exe
+*.dll
+*.tlog
+*.log
+CMakeCache.txt
+CMakeFiles/
+*.vcxproj*
+*.sln
+
+# ---------- Third-party (ä¸‹è½½çš„ä¾èµ–ï¼Œä¸å…¥åº“) ----------
+native/third_party/
+
+# ---------- æœ¬åœ°ä¸´æ—¶æ–‡ä»¶ ----------
+e2e_status.txt
+receiver_out.txt
+filter_debug.log
+*.tmp
+
+# ÔËĞĞÆÚÈÕÖ¾/ÁÙÊ±Êä³ö
+*.err
+receiver_out.txt.err
+
+# ·¢²¼´ò°üÊä³ö
+dist/

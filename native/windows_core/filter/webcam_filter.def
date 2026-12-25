@@ -1,0 +1,9 @@
+LIBRARY webcam_filter.dll
+EXPORTS
+    DllGetClassObject   PRIVATE
+    DllCanUnloadNow     PRIVATE
+    DllRegisterServer   PRIVATE
+    DllUnregisterServer PRIVATE
+    pw_filter_ready
+    pw_filter_set_format
+    pw_filter_push_frame
