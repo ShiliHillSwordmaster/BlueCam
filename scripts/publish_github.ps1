@@ -12,11 +12,22 @@ param(
   [string]$Owner = '',
   [ValidateSet('public', 'private')][string]$Visibility = 'public',
   [string]$Tag = 'v1.0.0',
+  [string]$Proxy = $env:HTTPS_PROXY,
   [switch]$SkipRelease
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+
+# gh / API 走 HTTPS：若 git 配了 github.com 的代理，沿用它（需 HTTPS_PROXY 环境变量）
+if (-not $Proxy) {
+  $gitProxy = (git config --get http.https://github.com.proxy) 2>$null
+  if ($gitProxy) { $Proxy = $gitProxy.Trim() }
+}
+if ($Proxy) {
+  $env:HTTPS_PROXY = $Proxy
+  Write-Host "[i] 使用代理 $Proxy"
+}
 
 # ---------- 0) 检查 / 安装 / 登录 gh ----------
 $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
