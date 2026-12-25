@@ -1,0 +1,81 @@
+﻿# 一键发布到 GitHub：创建仓库 -> 推送 main -> 打包 -> 创建 v1.0.0 Release 并上传产物
+#
+# 前置：安装并登录 GitHub CLI（只需一次）
+#   winget install --id GitHub.cli
+#   gh auth login            # 选 GitHub.com -> HTTPS -> 浏览器登录
+#
+# 用法：
+#   powershell -ExecutionPolicy Bypass -File scripts\publish_github.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\publish_github.ps1 -Visibility private -SkipRelease
+param(
+  [string]$Repo = 'BlueCam',
+  [string]$Owner = '',
+  [ValidateSet('public', 'private')][string]$Visibility = 'public',
+  [string]$Tag = 'v1.0.0',
+  [switch]$SkipRelease
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+
+# ---------- 0) 检查 gh ----------
+$gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
+if (-not $gh) {
+  throw '未找到 GitHub CLI。请先执行：winget install --id GitHub.cli  然后重新打开终端并 gh auth login'
+}
+& $gh auth status *> $null
+if ($LASTEXITCODE -ne 0) {
+  throw 'GitHub CLI 尚未登录。请先执行：gh auth login'
+}
+if (-not $Owner) {
+  $Owner = (& $gh api user --jq .login).Trim()
+  if (-not $Owner) { throw '无法获取 GitHub 用户名，请用 -Owner 指定' }
+}
+Write-Host "[=] 目标仓库：$Owner/$Repo ($Visibility)"
+
+Push-Location $root
+try {
+  # ---------- 1) 创建仓库并推送 ----------
+  & $gh repo view "$Owner/$Repo" *> $null
+  if ($LASTEXITCODE -eq 0) {
+    Write-Host '[=] 仓库已存在，直接推送'
+    git remote remove origin 2>$null
+    git remote add origin "https://github.com/$Owner/$Repo.git"
+    git push -u origin main
+  } else {
+    & $gh repo create "$Owner/$Repo" "--$Visibility" --source . --remote origin --push `
+      --description 'Turn an Android phone into a Windows virtual webcam (Camera2 + MediaCodec H.264 over UDP, FFmpeg decode, DirectShow virtual camera)'
+    if ($LASTEXITCODE -ne 0) { throw '创建仓库失败' }
+  }
+  Write-Host "[=] 已推送：https://github.com/$Owner/$Repo"
+
+  if ($SkipRelease) { return }
+
+  # ---------- 2) 打包产物 ----------
+  & powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'package_release.ps1')
+
+  # ---------- 3) 创建 Release 并上传 ----------
+  $notes = @"
+## BlueCam $Tag
+
+把 Android 手机变成 Windows 虚拟摄像头。
+
+### 下载
+- ``BlueCam-win64.zip`` — 解压，管理员运行 ``register_filter.ps1``，再运行 ``receiver.exe <手机IP>``
+- ``BlueCam-android.apk`` — 安装到手机并打开
+- 会议软件里选择摄像头 **PhoneWebcam Camera**
+
+### 说明
+- 手机与电脑需在同一 WiFi 或 USB 网络共享
+- 仅 DirectShow 系应用可见（微信 / 腾讯会议 / Teams / Zoom / OBS / 浏览器）；Windows「相机」App 不可见
+- Release 内的 FFmpeg DLL 为 GPL v3 构建，来源 gyan.dev
+"@
+  & $gh release create $Tag `
+    (Join-Path $root 'dist\BlueCam-win64.zip') `
+    (Join-Path $root 'dist\BlueCam-android.apk') `
+    --repo "$Owner/$Repo" --title "BlueCam $Tag" --notes $notes
+  if ($LASTEXITCODE -ne 0) { throw '创建 Release 失败' }
+  Write-Host "[=] Release 已发布：https://github.com/$Owner/$Repo/releases/tag/$Tag"
+} finally {
+  Pop-Location
+}
