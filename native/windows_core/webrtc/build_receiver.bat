@@ -20,8 +20,10 @@ if not exist "%FFMPEG_DIR%\bin\*.dll" (
   echo [x] FFmpeg bin DLLs not found in %FFMPEG_DIR%\bin
   exit /b 1
 )
+rem avcodec-63.dll depends on avutil + swresample, so all three must sit next to receiver.exe
 copy /y "%FFMPEG_DIR%\bin\avcodec-*.dll" . >nul
 copy /y "%FFMPEG_DIR%\bin\avutil-*.dll" . >nul
+copy /y "%FFMPEG_DIR%\bin\swresample-*.dll" . >nul
 
 echo === RECEIVER OK ===
 dir receiver.exe

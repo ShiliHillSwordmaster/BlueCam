@@ -25,6 +25,7 @@ Copy-Item $receiver $winDir
 Copy-Item $filter $winDir
 Copy-Item (Join-Path $ffmpegBin 'avcodec-*.dll') $winDir
 Copy-Item (Join-Path $ffmpegBin 'avutil-*.dll') $winDir
+Copy-Item (Join-Path $ffmpegBin 'swresample-*.dll') $winDir
 Copy-Item (Join-Path $root 'scripts\register_filter.ps1') $winDir
 Copy-Item (Join-Path $root 'README.md') $winDir
 Copy-Item (Join-Path $root 'LICENSE') $winDir
